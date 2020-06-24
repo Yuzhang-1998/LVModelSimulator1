@@ -1,4 +1,7 @@
-function [fiberStrain, disT]= strainCalculationFromNodalDisplacements(abaqus_dis_out_filename,abaqusDir,node,elem, fiberDir, sheetDir, using_fsn)
+function [fiberStrain, disT, sheetStrain, longiStrain]= ...
+       strainCalculationFromNodalDisplacements(abaqus_dis_out_filename, ...
+                        abaqusDir,node,elem, fiberDir, sheetDir, using_fsn)
+%% updated to output strain along other direction
 
 workingDir = pwd();
 cd(abaqusDir);
@@ -9,6 +12,8 @@ disT(:,1:3) = dis(:, 2:4);
 
 nodeDef = node + disT;
 fiberStrain = zeros([size(elem,1) 1]);
+sheetStrain = fiberStrain; % initialization
+longiStrain = fiberStrain; % initialization
 
 I = [1 0 0; 0 1 0 ; 0 0 1];
 for elemIndex = 1 : size(elem,1)
@@ -79,7 +84,6 @@ for elemIndex = 1 : size(elem,1)
     E = 1/2*(F'*F-I);    
     
 %%need to use end-diastolic direction because 
-   
     f_end = F*f';
     f_L = (f_end(1)^2 +f_end(2)^2 + f_end(3)^2)^0.5;
     
@@ -93,7 +97,19 @@ for elemIndex = 1 : size(elem,1)
      
     %epson_f = f_end'*(E*f_end);
      
+    %% circum or fibre strain
     fiberStrain(elemIndex) = ( 1/(f_L^2)-1)/2;
+    
+    %% radial or sheet strain
+    s_end = F*s';
+    s_L = (s_end(1)^2 + s_end(2)^2 + s_end(3)^2)^0.5;
+    sheetStrain(elemIndex)=( 1/(s_L^2)-1 )/2;
+    
+    n_end = F*n';
+    n_L = ( n_end(1)^2 + n_end(2)^2 + n_end(3)^2 )^0.5;
+    longiStrain(elemIndex) = ( 1/(n_L^2) -1 )/2;
+    
+    
      
     
 %      if(Efsn(1,1) > 0)

@@ -13,8 +13,8 @@ options.cpunumber = 12; %%using more cpus here
 
 %% that part is for debugging, should not be changed once the model is setup
 %% properly, for most of runs keep the following two variables false.
-postprocess_only = 0;
-regenerate_fibre = 1;
+postprocess_only = 1;
+regenerate_fibre = 0;
 runAbaqus = 1;
 
 geometry_ready = 0; %% already have the geometry, first run this needs to be 0
@@ -148,9 +148,25 @@ for i = 1 : 1 %length(pressure_loading)
     %                                                   pres_30, ...
     %                                                   postprocess_only); %false meanding running abaqus forward simulaiton, otherwise only post-processing
 
+       
+    
+       %% strainComparison has most of the data needed for postprocessing 
+       %% long_axial shortening 
+       %% twist
+       [LAshorten, apical_twist]=long_axial_shortening_twist_calculation(strainComparison.dis);
+    
+       
+       
+       
        %%to save the volume and 24 strains
        ResLVVol(i, 1) = LVVolumeAba;
        ResLVStrain(i,1:24) = strainComparison.strainAbaTotalOnEachSlice(strain_index_1:strain_index_24);
+       ResLVStrain_radial(i, 1:24) = strainComparison.strainDataAbaqusOnEachSlices_radial(strain_index_1:strain_index_24);
+       ResLVStrain_longi(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_longi(strain_index_1:strain_index_24);
+       ResLongaxis_shortening(i,1) = LAshorten.long_axis_shortening;
+       ResApex_twisting(i,1) = apical_twist.apical_twist_angle;
+       
+       
        SimRes(i,1).strainComparison = strainComparison;
    
    
