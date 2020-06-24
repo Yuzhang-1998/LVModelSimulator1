@@ -1,0 +1,2 @@
+TITLE = "Heart MESH maped with nodal value" 
+VARIABLES = "x", "y", "z", "u", "v", "w" 
