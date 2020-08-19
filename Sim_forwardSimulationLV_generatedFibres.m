@@ -77,8 +77,10 @@ pres = 8.0; %%mmHg, end-diastolic pressure loading
 ResLVVol = [];
 ResLVStrain = [];
 
+
+
 %% now the main loops to run the forward simulator
-for i = 1 : length(pressure_loading)
+for i = 1 : 1 %length(pressure_loading)
 
   
      pres = pressure_loading(i);
@@ -130,6 +132,14 @@ for i = 1 : length(pressure_loading)
         end
      end
    
+     
+      cd(options.abaqusDir_pca);
+      load(options.abaqus_input_name);  % this will load the mesh structure, named as abaqusInputPCAReconstruction
+      cd(workingDir);
+      vol_ori=LVCavityOriginalVolumeCalculation(abaqusInputPCAReconstruction);
+      vol_ori = vol_ori/1000; %% converted into mL
+      
+     
     if runAbaqus
         %% calling one forward simulation with provided 8 unknown parameters 
         [LVVolumeAba, strainAbaTotal,strainComparison, SuccessB] = ...

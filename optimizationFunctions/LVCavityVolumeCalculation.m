@@ -1,4 +1,5 @@
 function [vol_ori,vol_update] = LVCavityVolumeCalculation(nodes, endoNodes, abaqus_dis_out_filename, abaqusDir)
+%% this function will calculate the deformed volume and the original volume 
 
 workingDir = pwd();
 cd(abaqusDir);

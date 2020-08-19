@@ -36,7 +36,7 @@ node_ori(:,3) = node_ori(:,3)*abaqusInputPCAReconstruction.scaleTomm;
 if isfield(abaqusInputPCAReconstruction, 'endoNodes')
   nodeIndex_endo = abaqusInputPCAReconstruction.endoNodes;
 else
-   disp('abaqusInputPCAReconstruction is not in the right formate');
+   disp('abaqusInputPCAReconstruction is not in the right format');
 end
 
 
