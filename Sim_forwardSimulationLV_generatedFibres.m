@@ -156,16 +156,20 @@ for i = 1 : length(pressure_loading)
        [LAshorten, apical_twist]=long_axial_shortening_twist_calculation(strainComparison.dis);
     
        
-       
-       
-       %%to save the volume and 24 strains
+     
+       %%to save the volume and 24 strains, strains are converted related
+       %%to end-diastole
        ResLVVol(i, 1) = LVVolumeAba;
        ResLVStrain(i,1:24) = strainComparison.strainAbaTotalOnEachSlice(strain_index_1:strain_index_24);
        ResLVStrain_radial(i, 1:24) = strainComparison.strainDataAbaqusOnEachSlices_radial(strain_index_1:strain_index_24);
        ResLVStrain_longi(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_longi(strain_index_1:strain_index_24);
+       
+       %% shear strain components, c means circumferential, r means radial and l means longitudinal
+       %% shear strain uses the early-diastole as the reference configuration
        ResLVStrain_shear_c_r(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_shear_c_r(strain_index_1:strain_index_24);
        ResLVStrain_shear_c_l(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_shear_c_l(strain_index_1:strain_index_24);
        ResLVStrain_shear_r_l(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_shear_r_l(strain_index_1:strain_index_24);
+       
        ResLongaxis_shortening(i,1) = LAshorten.long_axis_shortening;
        ResApex_twisting(i,1) = apical_twist.apical_twist_angle;
        
