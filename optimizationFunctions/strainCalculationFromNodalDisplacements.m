@@ -2,6 +2,9 @@ function [fiberStrain, disT, sheetStrain, longiStrain]= ...
        strainCalculationFromNodalDisplacements(abaqus_dis_out_filename, ...
                         abaqusDir,node,elem, fiberDir, sheetDir, using_fsn)
 %% updated to output strain along other direction
+if ~using_fsn
+   error('you are calling the wrong function'); 
+end
 
 workingDir = pwd();
 cd(abaqusDir);
@@ -14,6 +17,7 @@ nodeDef = node + disT;
 fiberStrain = zeros([size(elem,1) 1]);
 sheetStrain = fiberStrain; % initialization
 longiStrain = fiberStrain; % initialization
+strain_tensor = zeros(size(elem,1), 6);
 
 I = [1 0 0; 0 1 0 ; 0 0 1];
 for elemIndex = 1 : size(elem,1)
@@ -28,7 +32,7 @@ for elemIndex = 1 : size(elem,1)
     s = NormalizationVec(s);
     n = cross(f,s);
     
-    if ~using_fsn
+    if ~using_fsn %% this is the direction at current configuration
         node_0_c = mean(node_0);
         node_1_c = mean(node_1);
 
@@ -93,7 +97,7 @@ for elemIndex = 1 : size(elem,1)
          s(1) s(2) s(3);
          n(1) n(2) n(3)];
      
-    Efsn = R*E*R';
+    %Efsn = R*E*R';
      
     %epson_f = f_end'*(E*f_end);
      
@@ -109,8 +113,6 @@ for elemIndex = 1 : size(elem,1)
     n_L = ( n_end(1)^2 + n_end(2)^2 + n_end(3)^2 )^0.5;
     longiStrain(elemIndex) = ( 1/(n_L^2) -1 )/2;
     
-    
-     
     
 %      if(Efsn(1,1) > 0)
 %          hf = figure;

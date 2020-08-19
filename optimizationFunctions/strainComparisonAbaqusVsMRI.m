@@ -76,8 +76,8 @@ cd(workingDir);
 
 %%%deformation gradient calculation for each element based the nodal
 %%%dispalcement
-[fiberStrain_cra, dis, radialStrain_cra, longiStrain_cra] = ...
-    strainCalculationFromNodalDisplacements(abaqus_dis_out_filename,abaqusDir,node_ori,...
+[fiberStrain_cra, dis, radialStrain_cra, longiStrain_cra, strain_tensor_cra] = ...
+    strainCalculationFromNodalDisplacements_crl(abaqus_dis_out_filename,abaqusDir,node_ori,...
     abaqusInputPCAReconstruction.elem, cirDir, radDir, false);
 
 %% strain in fsn
@@ -98,7 +98,21 @@ endoSummaryOnly = 1;
                                                            abaqusInputPCAReconstruction.endoNodes, endoSummaryOnly);
 endoSummaryOnly = 1;                                                       
 [strainDataAbaqusSegRegions_longi, strainDataAbaqusOnEachSlices_longi]= segRegionsStrainSummarization(AHALVMeshDivision, longiStrain_cra, abaqusInputPCAReconstruction.elem,...
-                                                           abaqusInputPCAReconstruction.endoNodes, endoSummaryOnly);                                                       
+                                                           abaqusInputPCAReconstruction.endoNodes, endoSummaryOnly);
+% the shear strain 
+shear_c_r = strain_tensor_cra(:,4);
+shear_r_l = strain_tensor_cra(:,5);
+shear_c_l = strain_tensor_cra(:,6);
+[strainDataAbaqusSegRegions_shear_c_r, strainDataAbaqusOnEachSlices_shear_c_r]= ...
+                     segRegionsStrainSummarization(AHALVMeshDivision, shear_c_r, abaqusInputPCAReconstruction.elem,...
+                     abaqusInputPCAReconstruction.endoNodes, endoSummaryOnly);
+[strainDataAbaqusSegRegions_shear_r_l, strainDataAbaqusOnEachSlices_shear_r_l]= ...
+                     segRegionsStrainSummarization(AHALVMeshDivision, shear_r_l, abaqusInputPCAReconstruction.elem,...
+                     abaqusInputPCAReconstruction.endoNodes, endoSummaryOnly);
+[strainDataAbaqusSegRegions_shear_c_l, strainDataAbaqusOnEachSlices_shear_c_l]= ...
+                     segRegionsStrainSummarization(AHALVMeshDivision, shear_c_l, abaqusInputPCAReconstruction.elem,...
+                     abaqusInputPCAReconstruction.endoNodes, endoSummaryOnly);
+                                                       
 
 
 strainComparison.strainAbaTotal = strainDataAbaqusSegRegions;
@@ -113,6 +127,14 @@ strainComparison.strainDataAbaqusOnEachSlices_radial = strainDataAbaqusOnEachSli
 strainComparison.strainDataAbaqusSegRegions_longi = strainDataAbaqusSegRegions_longi;
 strainComparison.strainDataAbaqusOnEachSlices_longi = strainDataAbaqusOnEachSlices_longi;
 
+strainComparison.StrainDataAbaqusSegRegions_shear_c_r = strainDataAbaqusSegRegions_shear_c_r;
+strainComparison.strainDataAbaqusOnEachSlices_shear_c_r = strainDataAbaqusOnEachSlices_shear_c_r;
+
+strainComparison.StrainDataAbaqusSegRegions_shear_c_l = strainDataAbaqusSegRegions_shear_c_l;
+strainComparison.strainDataAbaqusOnEachSlices_shear_c_l = strainDataAbaqusOnEachSlices_shear_c_l;
+
+strainComparison.StrainDataAbaqusSegRegions_shear_r_l = strainDataAbaqusSegRegions_shear_r_l;
+strainComparison.strainDataAbaqusOnEachSlices_shear_r_l = strainDataAbaqusOnEachSlices_shear_r_l;
 
 
 %% we do not make comparison now
@@ -132,7 +154,7 @@ strainComparison.fiberStrain_fsn = fiberStrain_fsn;
 strainComparison.node_ori = node_ori;
 strainComparison.elem =  abaqusInputPCAReconstruction.elem;
 strainComparison.nodeIndex_endo = nodeIndex_endo;
-
+strainComparison.strain_tensor_cra = strain_tensor_cra;
 strainComparison.radialStrain_cra = radialStrain_cra;
 strainComparison.longiStrain_cra   = longiStrain_cra;
 

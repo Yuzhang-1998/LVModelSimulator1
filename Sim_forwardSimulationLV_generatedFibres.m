@@ -13,7 +13,7 @@ options.cpunumber = 12; %%using more cpus here
 
 %% that part is for debugging, should not be changed once the model is setup
 %% properly, for most of runs keep the following two variables false.
-postprocess_only = 1;
+postprocess_only = 0;
 regenerate_fibre = 0;
 runAbaqus = 1;
 
@@ -70,7 +70,7 @@ pres = 8.0; %%mmHg, end-diastolic pressure loading
 %% options.cpunumber = 6;  %%default value
   
 
-%% pressure_loading = 8 : 16;
+ pressure_loading = 8 : 16;
 
 
 %% save the results for post processing
@@ -78,10 +78,10 @@ ResLVVol = [];
 ResLVStrain = [];
 
 %% now the main loops to run the forward simulator
-for i = 1 : 1 %length(pressure_loading)
+for i = 1 : length(pressure_loading)
 
   
-%     pres = pressure_loading(i);
+     pres = pressure_loading(i);
      
      if ~postprocess_only  %%skip this part if only for post-processing
         %% regnerate the mesh based on PCA and average shape
@@ -163,6 +163,9 @@ for i = 1 : 1 %length(pressure_loading)
        ResLVStrain(i,1:24) = strainComparison.strainAbaTotalOnEachSlice(strain_index_1:strain_index_24);
        ResLVStrain_radial(i, 1:24) = strainComparison.strainDataAbaqusOnEachSlices_radial(strain_index_1:strain_index_24);
        ResLVStrain_longi(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_longi(strain_index_1:strain_index_24);
+       ResLVStrain_shear_c_r(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_shear_c_r(strain_index_1:strain_index_24);
+       ResLVStrain_shear_c_l(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_shear_c_l(strain_index_1:strain_index_24);
+       ResLVStrain_shear_r_l(i,  1: 24) = strainComparison.strainDataAbaqusOnEachSlices_shear_r_l(strain_index_1:strain_index_24);
        ResLongaxis_shortening(i,1) = LAshorten.long_axis_shortening;
        ResApex_twisting(i,1) = apical_twist.apical_twist_angle;
        
