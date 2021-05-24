@@ -1,0 +1,7 @@
+7.012334		 alpha0
+0.422064		 w1 for endocardial surface
+0.571710		 w1 for epicardial surface
+0.000000		upper bound of u coordinate (in degree)
+-86.363346		lower bound of u coordinate (in degree)
+0.143973		 sdw1/w1 for endocardial surface
+0.092255		 sdw2/w2 for epicardial surface

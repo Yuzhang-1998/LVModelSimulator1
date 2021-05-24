@@ -1,0 +1,15 @@
+For End-diastole
+
+vol_endo =
+
+  180.9779
+
+
+vol_epi =
+
+  313.6642
+
+
+vol_LV_wall =
+
+  132.6863
