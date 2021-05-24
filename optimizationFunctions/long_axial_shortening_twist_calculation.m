@@ -1,10 +1,9 @@
-function [LAshorten, apical_twist]=long_axial_shortening_twist_calculation(dis)
+function [LAshorten, apical_twist]=long_axial_shortening_twist_calculation(dis, options)
 %% as indicated by the function name
 %% dis is the vector of the deformation
 
 % global node_ori abaqusInputData sliceRegions options;
 
-global options;
 
 workingDir = pwd();
 

@@ -1,6 +1,4 @@
-function [status,result] = RunAbaqusJobFromMatlab(abaqus_dir,abaqus_inputfile)
-
-global options;
+function [status,result] = RunAbaqusJobFromMatlab(abaqus_dir,abaqus_inputfile, options)
 
 disp('abaqus running');
 

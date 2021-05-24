@@ -1,9 +1,9 @@
-function strainComparison = strainComparisonAbaqusVsMRI()
+function strainComparison = strainComparisonAbaqusVsMRI(options)
 
 
 % global node_ori abaqusInputData sliceRegions options;
 
-global options;
+
 
 
 

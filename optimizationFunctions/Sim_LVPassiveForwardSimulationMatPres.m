@@ -1,7 +1,7 @@
 function [LVVolumeAba, strainAbaTotal,strainComparison,SuccessB] = ...
-      Sim_LVPassiveForwardSimulationMatPres(A, B, Af, Bf, As, Bs, Afs, Bfs, pres, postprocess_only)
+      Sim_LVPassiveForwardSimulationMatPres(A, B, Af, Bf, As, Bs, Afs, Bfs, pres,options, postprocess_only)
 %%%input
-%%A, B, Af, Bf, As, Bs, Afs, Bfs are material parameters for HGO model
+%%A, B, Af, Bf, As, Bs, Afs, Bfs are material parameters for HGO modekl
 %%
 %%output
 %%LVVolumeAba: simulated LV cavility volume from Abaqus
@@ -11,7 +11,7 @@ function [LVVolumeAba, strainAbaTotal,strainComparison,SuccessB] = ...
 %%SuccessB: whehter Abaqus successes (SuccessB==1) or fails (!=1)
 
 workingDir = pwd();
-global options;
+
 
 %%%now need to call abaqus to run the simualtion 
 abaqusDir = options.abaqusDir;
@@ -31,8 +31,12 @@ if ~postprocess_only
     abaqusInputFileUpdate_MatModel_Press(abaqusDir,abaqus_input_main_filename, abaqus_input_main_original_filename, ...
                                                 materialParam_startLine, A, B, Af, Bf, As, Bs, Afs, Bfs, ...
                                                 pressure_loadingLine, pres);
+                                                
+    
     %%%call abaqus to run the simulation 
-    [~,status] = RunAbaqusJobFromMatlab(abaqusDir,abaqus_input_main_filename)
+    [~,status] = RunAbaqusJobFromMatlab(abaqusDir,abaqus_input_main_filename, options)
+    %disp('exiting now')
+    %exit
 end
 
 %%check whether the running is finished or not, or there is the result file
@@ -40,7 +44,7 @@ end
 SuccessB = AbaqusRunningSuccessOrNot(abaqusDir, abaqus_input_main_filename);
 
 if (SuccessB == 1)
-    strainComparison = strainComparisonAbaqusVsMRI();
+    strainComparison = strainComparisonAbaqusVsMRI(options);
 
     %feval_total = strainComparison.strainDiff;  %%this is not useful
     %feval_total(end+1) = (strainComparison.LVVolumeAba-strainComparison.LVVolumeMRI)/strainComparison.LVVolumeMRI;
