@@ -1,0 +1,24 @@
+running a synthetic modelStep running on 25-Jan-2019 16:15:21
+abaqus running success: 1
+parameters used: 0.236190,	10.810000,	20.037000,	14.154000,	3.724500,	5.164500,	0.410880,	11.300000, 	8.000000 mmHg
+LV volume: 85.773203
+LV strain: ave: NaN with 17 segments 
+abaqus strain data according to AHA17 
+-0.084323	-0.074747	-0.078721	-0.069085	-0.077907	-0.077831	-0.090315	-0.074643	-0.067064	-0.040854	-0.079870	-0.072815	NaN	NaN	NaN	NaN	-0.061817	
+LV strain from each slice: ave: -0.074275 with 24 segments 
+abaqus strain data on each slice 
+-0.082786	-0.083269	-0.091522	-0.081085	-0.063412	-0.068880	-0.085006	-0.070912	-0.074065	-0.064286	-0.083232	-0.081411	-0.089784	-0.072398	-0.065619	-0.045380	-0.085298	-0.076263	-0.090665	-0.076704	-0.068444	-0.037083	-0.074744	-0.070353	-0.061817	
+step ends
+
+running a synthetic modelStep running on 11-Jun-2019 03:28:39
+abaqus running success: 1
+parameters used: 0.236190,	10.810000,	20.037000,	14.154000,	3.724500,	5.164500,	0.410880,	11.300000, 	8.000000 mmHg
+LV volume: 85.773203
+LV strain: ave: NaN with 17 segments 
+abaqus strain data according to AHA17 
+-0.084090	-0.074812	-0.079492	-0.074534	-0.079639	-0.078196	-0.090106	-0.075038	-0.073350	-0.052215	-0.087182	-0.074716	NaN	NaN	NaN	NaN	-0.073274	
+LV strain from each slice: ave: -0.077086 with 24 segments 
+abaqus strain data on each slice 
+-0.082747	-0.083106	-0.091796	-0.084611	-0.064153	-0.068549	-0.084687	-0.071080	-0.075018	-0.070503	-0.085328	-0.082055	-0.089584	-0.072751	-0.070201	-0.055290	-0.089876	-0.078433	-0.090451	-0.077137	-0.076359	-0.049653	-0.084638	-0.072061	-0.073274	
+step ends
+
