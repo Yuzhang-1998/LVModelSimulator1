@@ -1,57 +1,142 @@
 %% Initially prepared by Hao Gao
+%% Adjusted by David Dalton, July 2021
+%% Adjustments made to allow for parallel
+%% simulations to be run, and to allow for
+%% simulations to be run with a set of 
+%% LV Geometry coordinates, rather than
+%% an entire mesh segmentation directory
+
+% we keep track of how long the script takes to run
 tic
 
-%%%% The aim of this file is to wrap the LV_Sim matlab file into a function
-%%%% There are 4 Sections:
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%
+%%%% This script allows you to run simulations of the passive
+%%%% displacement of an LV geometry under the HO law, using Abaqus
 
-%    Section 1 sets the directories and other constants
-%    Section 2 reads in the input variable configuration file
-%    Section 3 runs the simulator
-%    Section 4 saves the results
+%%%% The script is divided into 8 Sections:
+
+%    Section 1: Specifies some important settings for the simulator
+%    Section 2: Sets up the directories needed for the simulator to run
+%    Section 3: Specifies some other misc. settings - these shouldn't have to be changed
+%    Section 4: Specify some reference values for the non-geometry inputs to the simulator
+%    Section 5: Load non-geometry inputs from external .txt file
+%    Section 6: Loads geometry co-ords from external .txt file
+%    Section 7: Runs the simulator
+%    Section 8: Saves the results
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% SECTION 1: Set constants
-%% Set variables/directories that do not
-%% change for simulation iteration
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% SECTION 1: SET CONSTANTS
+%% Set the values of various inputs the 
+%% simulator, that will depend on what
+%% purpose your are running simulations
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Set whether to fix the LV geometry for each simulation
+FIXED_LV_GEOM = true;
+% Set the row index of the fixed geometry you want to run inside "inputGeometryDataFile"
+fixedLVGeomRowIndex = 2;
+
+% Set whether you want to run simulatiosn with manually fixed 
+% non-geometry inputs, (e.g. material parameters), or whether 
+% you want to read in these inputs from an external file
+FIXED_INPUT_VARIABLES = false;
+
+% Note on the above: 
+% if "FIXED_INPUT_VARIABLES=true", you can set these values 
+% in Section AAA below.
+% Otherwise, if "FIXED_INPUT_VARIABLES=false", you need to have
+% a .txt file saved with the values you want the simulatiosn run with,
+% You set the address of this file in the next section inside the
+% variable "inputVariableDataFile"
+
+% if FIXED_INPUT_VARIABLES=true, you first can set how many simulations
+% you want to run from "inputVariableDataFile":
+sobolDataToRun = 1;
+% then you can set what index you want to start counting at:
+sobolDataStartIndex = 2;
+
+% so for example, if you wanted to run 10 simulations, starting from row 50
+% in "inputVariableDataFile", you can set "sobolDataToRun=10" and
+% "sobolDataStartIndex=50"
+
+% Set how many CPUs to run each Abaqus Simulation with
+cpuCountAbaqus = 6; 
+% Set how many CPUs to run in Matlab
+cpuCountMatlab = 5; 
+
+% Note on the above - if you are running a large batch of simulations,
+% it is quicker to put "cpuCountAbaqus" to be low, and "cpuCountMatlab" higher
+% So, for example, if you have 30 CPU cores available, it will be quicker to 
+% set cpuCountAbaqus=1 and cpuCountMatlab=30, or cpuCountAbaqus=2 and cpuCountMatlab=15 
+% that to set cpuCountAbaqus=30 and cpuCountMatlab=1
+
+% The reason for the above is that the marginal time gains made using additional 
+% abaqus CPU cores is \textit{sub-linear}, eg, running with cpuCountAbaqus=30
+% is less than twice as fast as running with cpuCountAbaqus=15
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% SECTION 2: Setup Directories
+%% Set the addresses to various directories
+%% required to run the simulator
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % Set the directory path to the folder "LVModelSimulator"
 lvmsDirectory = '/home/pgrad1/2423599d/LVModelSimulator/';
+
+% Set the path to where this script "runForwardSimulation.m" is saved
 homeDirectory = [lvmsDirectory 'scriptsDavid/'];
 
-% Input data address
-inputDataAddress = [homeDirectory 'inputData/sobolDataTable.txt'];
+% Set path to where template files are saved (e.g. AbaqusInputData.dat)
+templateMeshDir = [homeDirectory 'templateFiles/']
 
-% Set the patient ID we want to run the simulations for
-patientID = 'HV02';
+% Location of file with non-geometry input variables
+% Note, this file will be ignored if "FIXED_INPUT_VARIABLES=true" above
+inputVariableDataFile = [homeDirectory 'inputData/testData.txt'];
+
+% Location of file with geometry input coords
+inputGeometryDataFile = [homeDirectory 'inputData/lvGeomVectorData.txt'];
+
+% Set the name of the template runDirectory we want to used
+% if using artificial geometries, use "templateRunDirectory"
+% if using a real geometry, paste that geometry's runDirectory into 
+% the "runDirectories" folder, then set the name below, for example
+% as how I have done with HV02 commented out below
+runDirectoryName = 'templateRunDirectory';
+%runDirectoryName = 'HV02'
 
 % Set the folder we want the simulator input-output results to be saved to
-saveResultsDirectory = [homeDirectory 'simulationResults/' patientID];
+saveResultsDirectory = [homeDirectory 'simulationResults/' runDirectoryName];
 
 % create results directory if it doesn't exist
 if ~exist(saveResultsDirectory, 'dir')
     mkdir(saveResultsDirectory);
 end
 
-% Set how many CPUs to run each Abaqus Simulation with
-cpuCountAbaqus = 6; 
-
-% Set how many CPUs to run in Matlab
-cpuCountMatlab = 5; 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Section 3: SETUP OTHER MISC INPUTS
+%% We shouldn't have to change anything
+%% much here
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
  % set the number of outputs we are returning
 OUTPUTS_COUNT = 147;
 
 % how many different sobol parameter configurations to run
-sobolDataStartIndex = 1;
-sobolDataToRun = 1;
 sobolDataEndIndex = sobolDataToRun + sobolDataStartIndex - 1;
 % set name of file with results
-simulatorResultsFileName = [saveResultsDirectory, '/simResults-', patientID, '-', num2str(sobolDataStartIndex), '-', num2str(sobolDataEndIndex), '-', date, '.mat'];
-
-disp(simulatorResultsFileName)
+simulatorResultsFileName = [saveResultsDirectory, '/simResults-', runDirectoryName, '-', num2str(sobolDataStartIndex), '-', num2str(sobolDataEndIndex), '-', date, '.mat'];
 
 %% that part is for debugging, should not be changed once the model is setup
 %% properly, for most of runs keep the following two variables false.
@@ -65,88 +150,196 @@ wall_thickness_calculated = 0; %% if only need to regenerate the fibre,
                         %% the wall thickness again, just resue it in DsitanceMain_HexMesh function
                         %% 0 for frist run
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% SECTION 4: SET UP REFERENCE VARIABLE INPUT VALUES
+%% Define some reference values for the
+%% non-geometry inputs to the simulator:
+%%
+%%    I: the material parameter values
+%%    II: the end-diastolic LV Cavity Pressure
+%%    III: the input values to the LDRB fibre generation algorithm
+%% 
+%% NOTE: These will be over-written with the 
+%% values inside "inputVariableDataFile" if 
+%% FIXED_INPUT_VARIABLES is set to true
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% Set the fiber angle in the sheet direction (this doesn't change)
+% Set the 8 material input parameter values
+A = 0.18;
+B = 2.6;
+Af = 3.34;
+Bf = 2.73;
+As = 0.69;
+Bs = 1.11;
+Afs = 0.31;
+Bfs = 2.58;
+
+% a, af, as, afs in kPa units above
+% (the b parameters are dimensionless quantities)
+
+% Set the end-diastolic LV Cavity pressure (mmHg)
+pres = 8;
+
+% Set the fiber angle in the endo / epi sheet directions (radians)
+a_fibre_endo = -60.0*pi/180; %% negative in the endocardium
+a_fibre_epi = 90.0*pi/180; %% positive in the epicardium
 a_sheet = 45.0*pi/180; 
 
-% Note the original endo and epi fibre directions were as follows:
-%a_fibre_endo = -60.0*pi/180; %% negative in the endocardium
-%a_fibre_epi = 90.0*pi/180; %% positive in the epicardium
-
-% The original end-diastolic pressure loading was as follows:
-%pres = 8.0; % (mmHg)z
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% SECTION 2: READ IN SOBOL DATA
-%% Read in the 11 dimensional sobol sequence
-%% data that covers the 11 input variables
-%% of interest.
+%% SECTION 5: READ In Non-Geometry Input Data
+%% If running simulations from input variables
+%% given in "inputVariableDataFile" (which
+%% will happen if FIXED_INPUT_VARIABLES=false), we read in these
+%% values in this section
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% we assume data is in csv file
-sobolData = readtable(inputDataAddress);
-inputParamNames = sobolData.Properties.VariableNames;
+% if non-geom inputs aren't fixed, we read them in here
 
-% these are the original parameter values for HV01
-paramValues1 = [0.18, 2.6, 3.34, 2.73, 0.69, 1.11, ...
-               0.31, 2.58, 8.0, ...
-			   -60.0, 90.0, ];
+if ~FIXED_INPUT_VARIABLES
+    % we assume data is in csv file
+    sobolData = readtable(inputVariableDataFile);
+    inputParamNames = sobolData.Properties.VariableNames;
 
-% extract indices of input configurations we want to run
-paramInputs = sobolData{sobolDataStartIndex:sobolDataEndIndex,:};
+    % extract indices of input configurations we want to run
+    paramInputs = sobolData(sobolDataStartIndex:sobolDataEndIndex,:);
 
-% create matrix to hold the 75 simulator outputs for each parameter configuration
-numberParamConfigurations = size(paramInputs,1);
-outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
+    % create matrix to hold the 75 simulator outputs for each parameter configuration
+    numberParamConfigurations = size(paramInputs,1);
+    outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
+else
+    % if non-geom inputs are fixed, we put the fixed values into a dummy table here
+    inputParamNames = {'a', 'b', 'af', 'bf', 'as', 'bs', 'afs', 'bfs', 'pressure', 'alpha_endo', 'alpha_epi'};
+    paramInputs = table(A,B, Af, Bf, As, Bs, Afs, Bfs, pres, a_fibre_endo, a_fibre_epi);
+    paramInputs.Properties.VariableNames = inputParamNames;
+    
+    % create matrix to hold the 75 simulator outputs for each parameter configuration
+    numberParamConfigurations = size(paramInputs,1);
+    outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
+
+end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% SECTION 3: RUN ABAQUS
+%% SECTION 6: READ in Geometry Input Coords
+%%
+%% If we are running simulations with a fixed
+%% LV Geometry, we read in that now. This
+%% will happen when we have "FIXED_LV_GEOM=true"
+%% 
+%% If we want to run different geometries
+%% in the simulations, we read them in individually at each iteration
+%% This is just to save memory, rather than have
+%% all geometry co-ordinates in memory at once
+%% when we only need one
+%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% if we are running a fixed LV geometry, we load that now
+if FIXED_LV_GEOM
+    disp(['Loading fixed LV geometry, at two index: ' num2str(fixedLVGeomRowIndex)])
+    lvGeomCoords_i = transpose(reshape(readmatrix(inputGeometryDataFile, 'Range', [num2str(fixedLVGeomRowIndex) ':' num2str(fixedLVGeomRowIndex + 1)]), [3, 5792]));
+end
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% SECTION 7: RUN ABAQUS
+%%
 %% Run a simulation for each parameter configuration
+%% of interest
+%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%% UNCOMMENT THE BELOW TO RUN SIMULATIONS IN PARALLEL
 
 % Setup matlab parallel session
 % clust = parcluster;
 % clust.NumWorkers = cpuCountMatlab;
 % parpool(cpuCountMatlab);
 
-%% now run the simulator for each parameter configuration
 % parfor i = 1 : numberParamConfigurations
 for i = 1 : numberParamConfigurations  
-
+    
+    % Here we set up a temporary directory in /runDirectories for simulation workings to be written to
+    % This directory is then deleted below before the next iteration begins
 	cd(homeDirectory)
-
-	%configForwardDirectoryNoFunction;
 	[abaqusDir, ...
      abaqusDir_pca, ... 
-     abaqusDir_preMesh, ...
      FiberGenerationDir, ...
 	 strain_index_1, ...
 	 strain_index_24, ...
-	 options] = configForwardDirectory(patientID, i, cpuCountAbaqus, lvmsDirectory, homeDirectory)	
+	 options] = configForwardDirectory(runDirectoryName, i, cpuCountAbaqus, lvmsDirectory, homeDirectory)	
 	 
-	%% extract material parameter values from paramInputs
-	A = paramInputs(i, 1);
-	B = paramInputs(i, 2);
-	Af = paramInputs(i, 3);
-	Bf = paramInputs(i, 4);
-	As = paramInputs(i, 5);
-	Bs = paramInputs(i, 6);
-	Afs = paramInputs(i, 7);
-	Bfs = paramInputs(i, 8);
-    
-    % extract end-diastolic pressure from paramInputs
-	pres = paramInputs(i, 9);
-
-    % finally, extract two inputs to LDRB fibre generation algorithm
-	a_fibre_endo = paramInputs(i,10)*pi/180; 
-	a_fibre_epi = paramInputs(i, 11)*pi/180; 
+	%%% Here we extract non-geometry input variables
+    %%% from the paramInputs file, if we are not running
+    %%% simulations with fixed inputs (that is, if 
+    %%% FIXED_INPUT_VARIABLES is false)
+    if ~ FIXED_INPUT_VARIABLES
+        
+        if any(ismember(inputParamNames, {'a'}))
+             A = paramInputs.a(i);
+        end
+        if any(ismember(inputParamNames, {'b'}))
+             B = paramInputs.b(i);
+        end        
+        if any(ismember(inputParamNames, {'af'}))
+             Af = paramInputs.af(i);
+        end
+        if any(ismember(inputParamNames, {'bf'}))
+             Bf = paramInputs.bf(i);
+        end
+        if any(ismember(inputParamNames, {'as'}))
+             As = paramInputs.as(i);
+        end
+        if any(ismember(inputParamNames, {'bs'}))
+             Bs = paramInputs.bs(i);
+        end
+        if any(ismember(inputParamNames, {'afs'}))
+             Afs = paramInputs.afs(i);
+        end
+        if any(ismember(inputParamNames, {'bfs'}))
+             Bfs = paramInputs.bfs(i);
+        end
+        if any(ismember(inputParamNames, {'pressure'}))
+             pres = paramInputs.pressure(i);
+        end
+        if any(ismember(inputParamNames, {'alpha_endo'}))
+             a_fibre_endo = paramInputs.alpha_endo(i)*pi/180;
+        end
+        if any(ismember(inputParamNames, {'alpha_epi'}))
+             a_fibre_epi = paramInputs.alpha_epi(i)*pi/180;
+        end    	
+           
+    end
 	
 	% Display iteration number so we can see how far we are progressing
-	disp(i)
+	disp(['Simulation number: ' num2str(i)])
+    
+    % Comment/Uncomment the below if needed
+    disp(['A ' num2str(A)])
+    disp(['B ' num2str(B)])
+    disp(['Af ' num2str(Af)])
+    disp(['Bf ' num2str(Bf)])
+    disp(['As ' num2str(As)])
+    disp(['Bs ' num2str(Bs)])
+    disp(['Afs ' num2str(Afs)])
+    disp(['Bfs ' num2str(Bfs)])
+    disp(['pres ' num2str(pres)])
+    disp(['a_fibre_endo ' num2str(a_fibre_endo)])
+    disp(['a_fibre_epi ' num2str(a_fibre_epi)])
+    
+     % if not using a fixed LV geometry, load LV geometry vector at each step
+     if ~ FIXED_LV_GEOM
+          disp(['Loading LV geometry ' num2str(sobolDataStartIndex + i - 1)])
+          % reshape the vector so it is in (Nx3) format, where N=5792 usually
+          lvGeomCoords_i = transpose(reshape(readmatrix(inputGeometryDataFile, 'Range', [num2str(sobolDataStartIndex + i - 1) ':' num2str(sobolDataStartIndex + i)]), [3, 5792]));
+     end
+     
      
 	 % if postpress_only, we don't run the simulator, we instead just post_process simulation
 	 % results that have already been generated
@@ -162,7 +355,8 @@ for i = 1 : numberParamConfigurations
 
                 %% copy the original abaqusnInputData into abaqusInputPCAReconstructionOneLayler, no changes to the mesh
                 %% this function output is same as pcaReconstructionUsing5EigenVectors
-                copyAbaqusMeshFileAsReconstruction(abaqusDir_pca, abaqusDir_preMesh, true); %true means outputing the mesh file
+                
+                copyAbaqusMeshFileAsReconstruction(abaqusDir_pca, templateMeshDir, true, lvGeomCoords_i); %true means outputing the mesh file
 
                 %% output a fine mesh whcih can be used for abaqus simulation 
                 %% input  : abaqusInputPCAReconstrucitonOneLayer, hard coded inside 
@@ -191,7 +385,7 @@ for i = 1 : numberParamConfigurations
             disp('Generating fibre ends ........'); 
         end
      end
-    %a = g
+    
     if runAbaqus 
 
        try
@@ -238,7 +432,7 @@ for i = 1 : numberParamConfigurations
    end
 	
    try
-
+         
         disp('deleting starting now')
 		
         % now we delete the directory "abaqusDir" which we created in "configForwardDirectory" above
@@ -264,15 +458,15 @@ end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% SECTION 4: SAVE RESULTS
-%% Save 11 dimensional input and 75 dimensional
+%% SECTION 8: SAVE RESULTS
+%% Save input variables and 75 dimensional
 %% outputs together
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % concatenate inputs and outputs into a matrix, and then convert to a table
 % so that the columns can be named
-simulatorResults = array2table([paramInputs, outputResults]);
+simulatorResults = array2table([paramInputs{:,:}, outputResults]);
 
 % create vector of names for the 75 outputs
 outputNames = ["Vol", "LA_Shortening", "Apex_Twist", "C1", "C2", "C3", "C4", ...
