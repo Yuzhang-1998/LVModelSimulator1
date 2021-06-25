@@ -10,7 +10,7 @@ The simulator will only run on certain euclid machines. In addition, some of the
 
 2. Next switch to switch to the (improved) C shell in your terminal by typing ``tcsh``. I don\'t know why, but this is needed.
 
-3. Next thing is to change the directory address variable ```lvmsDirectory`` inside ``runForwardSimulation.m`` to wherever this file is stored for you. 
+3. Next thing is to change the directory address variable ```lvmsDirectory``` inside ```runForwardSimulation.m``` to wherever this file is stored for you. 
 
 Then, a simulation can be run as follows:
 
