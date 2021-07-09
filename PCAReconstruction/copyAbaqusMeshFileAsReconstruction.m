@@ -1,4 +1,4 @@
-function copyAbaqusMeshFileAsReconstruction(abaqusDir_pca, abaqusDir_preMesh, outputB)
+function copyAbaqusMeshFileAsReconstruction(abaqusDir_pca, templateMeshDir, outputB, lvGeomCoords)
 %%a simple copy, which is adapted from pca reconstuction function
 disp('direct copy subject specific LV');
 
@@ -8,9 +8,16 @@ workingDir = pwd();
 %%this is hard coded here, will need to update
 %%it only provides a template to provide the topology connectivity information, not used
 %%for actual shape
-cd(abaqusDir_preMesh);
+cd(templateMeshDir);
 load abaqusInputData.mat;
 cd(workingDir);
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% OVER-WRITE THE NODE COORDS OF THE TEMPLATE MESH FILE
+abaqusInputData.node(:,1:3) = lvGeomCoords;
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%update to a new datastructure
 abaqusInputPCAReconstructionOneLayler = abaqusInputData;
@@ -20,7 +27,16 @@ cd(abaqusDir_pca);
 save abaqusInputPCAReconstructionOneLayer abaqusInputPCAReconstructionOneLayler;
 cd(workingDir);
 
-% LVMeshAddNLayers(abaqusInputPCAReconstructionOneLayer, NLayers)
+%% let's have a look at exactly what these directories are
+disp('templateMeshDir:')
+disp(templateMeshDir)
+disp('workingDir:')
+disp(workingDir)
+disp('abaqusDir_pca:')
+disp(abaqusDir_pca)
+
+%abaqusInputPCAReconstruction = LVMeshAddNLayers(abaqusInputPCAReconstructionOneLayer, NLayers)
+%aaa = bbb
 
 if outputB
     %%output for checking
