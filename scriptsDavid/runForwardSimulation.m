@@ -47,7 +47,7 @@ fixedLVGeomRowIndex = 2;
 % Set whether you want to run simulatiosn with manually fixed 
 % non-geometry inputs, (e.g. material parameters), or whether 
 % you want to read in these inputs from an external file
-FIXED_INPUT_VARIABLES = false;
+FIXED_INPUT_VARIABLES = true;
 
 % Note on the above: 
 % if "FIXED_INPUT_VARIABLES=true", you can set these values 
@@ -105,6 +105,10 @@ inputVariableDataFile = [homeDirectory 'inputData/testData.txt'];
 
 % Location of file with geometry input coords
 inputGeometryDataFile = [homeDirectory 'inputData/lvGeomVectorData.txt'];
+
+% Note on the format of the geometries - they must be laid out as row vectors,
+% in format x1, y1, z1, x2, y2, z2, ... , xN, yN, zN, where N is the number of
+% nodes in the mest representation, around 5792 for us
 
 % Set the name of the template runDirectory we want to used
 % if using artificial geometries, use "templateRunDirectory"
@@ -273,7 +277,7 @@ for i = 1 : numberParamConfigurations
      FiberGenerationDir, ...
 	 strain_index_1, ...
 	 strain_index_24, ...
-	 options] = configForwardDirectory(runDirectoryName, i, cpuCountAbaqus, lvmsDirectory, homeDirectory)	
+	 options] = configForwardDirectory(runDirectoryName, cpuCountAbaqus, lvmsDirectory, homeDirectory, i, fixedLVGeomRowIndex)	
 	 
 	%%% Here we extract non-geometry input variables
     %%% from the paramInputs file, if we are not running
