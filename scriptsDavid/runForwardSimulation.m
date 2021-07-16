@@ -39,14 +39,14 @@ tic
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % Set whether to fix the LV geometry for each simulation
-FIXED_LV_GEOM = true;
+FIXED_LV_GEOM = false;
 % Set the row index of the fixed geometry you want to run inside "inputGeometryDataFile"
 fixedLVGeomRowIndex = 2;
 
 % Set whether you want to run simulatiosn with manually fixed 
 % non-geometry inputs, (e.g. material parameters), or whether 
 % you want to read in these inputs from an external file
-FIXED_INPUT_VARIABLES = true;
+FIXED_INPUT_VARIABLES = false;
 
 % Note on the above: 
 % if "FIXED_INPUT_VARIABLES=true", you can set these values 
@@ -58,9 +58,9 @@ FIXED_INPUT_VARIABLES = true;
 
 % if FIXED_INPUT_VARIABLES=true, you first can set how many simulations
 % you want to run from "inputVariableDataFile":
-sobolDataToRun = 1;
+sobolDataToRun = 2;
 % then you can set what index you want to start counting at:
-sobolDataStartIndex = 2;
+sobolDataStartIndex = 1;
 
 % so for example, if you wanted to run 10 simulations, starting from row 50
 % in "inputVariableDataFile", you can set "sobolDataToRun=10" and
@@ -261,12 +261,12 @@ if ~FIXED_INPUT_VARIABLES
             paramInputs(:,9) = pres;
         end
         if any(ismember(sobolInputParamNames, {'alpha_endo'}))
-             paramInputs(:,10) = sobolData.alpha_endo(i);
+             paramInputs(:,10) = sobolData.alpha_endo;
         else
             paramInputs(:,10) =  a_fibre_endo;
         end
         if any(ismember(sobolInputParamNames, {'alpha_epi'}))
-            paramInputs(:,11) = sobolData.alpha_epi(i);
+            paramInputs(:,11) = sobolData.alpha_epi;
         else
             paramInputs(:,11) = a_fibre_epi;
         end
@@ -298,11 +298,11 @@ outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
 %%% UNCOMMENT THE BELOW TO RUN SIMULATIONS IN PARALLEL
 
 % Setup matlab parallel session
-% clust = parcluster;
-% clust.NumWorkers = cpuCountMatlab;
-% parpool(cpuCountMatlab);
+%clust = parcluster;
+%clust.NumWorkers = cpuCountMatlab;
+%parpool(cpuCountMatlab);
 
-% parfor i = 1 : numberParamConfigurations
+%parfor i = 1 : numberParamConfigurations
 for i = 1 : numberParamConfigurations  
     
     % Here we set up a temporary directory in /runDirectories for simulation workings to be written to
@@ -439,7 +439,7 @@ for i = 1 : numberParamConfigurations
            disp(outputResults(i,:)')
 
         catch      
-          disp(['Problem with simulation ', num2str(i)]) 
+          disp(['PROBLEM WITH SIMULATION: ', num2str(i)]) 
         end        
 
    end
@@ -513,6 +513,7 @@ simulatorResults.Properties.VariableNames = resultsColumnNames;
 save(simulatorResultsFileName, 'simulatorResults')
 
 % exit script
-disp(['Script Execution Time: ' toc])
+finalTime = toc;
+disp(['Script Execution Time: ' num2str(finalTime)])
 cd(homeDirectory)
 exit
