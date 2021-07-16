@@ -58,9 +58,9 @@ FIXED_INPUT_VARIABLES = false;
 
 % if FIXED_INPUT_VARIABLES=true, you first can set how many simulations
 % you want to run from "inputVariableDataFile":
-sobolDataToRun = 2;
+sobolDataToRun = 1;
 % then you can set what index you want to start counting at:
-sobolDataStartIndex = 1;
+sobolDataStartIndex = 2;
 
 % so for example, if you wanted to run 10 simulations, starting from row 50
 % in "inputVariableDataFile", you can set "sobolDataToRun=10" and
@@ -69,7 +69,7 @@ sobolDataStartIndex = 1;
 % Set how many CPUs to run each Abaqus Simulation with
 cpuCountAbaqus = 6; 
 % Set how many CPUs to run in Matlab
-cpuCountMatlab = 5; 
+cpuCountMatlab = 3; 
 
 % Note on the above - if you are running a large batch of simulations,
 % it is quicker to put "cpuCountAbaqus" to be low, and "cpuCountMatlab" higher
