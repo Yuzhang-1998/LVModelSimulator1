@@ -68,14 +68,16 @@ if exist('abaqus_v6.env', 'file') && exist('heartLVmainG3F60S45P08.inp', 'file')
         && exist('myuanisohyper_inv.for', 'file') &&exist('parameterOptimization.m', 'file')
     copyTemplateFile = false;
 end
+disp('copyTemplateFile')
+disp(copyTemplateFile)
 cd(workingDir);
 %disp(copyTemplateFile)
-
+copyTemplateFile = true;
 if copyTemplateFile
 %%copy template files into this folder, everytime it will copy those files, only copy when needed 
     cd('./templateFiles');
 	%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-	copyfile('AHALVMeshDivisionPCAReconstructed.mat', fullfile(abaqusDir_pca, 'AHALVMeshDivisionPCAReconstructed.mat'));
+	copyfile('AHALVMeshDivisionPCAReconstructed.mat', fullfile(abaqusDir, 'AHALVMeshDivisionPCAReconstructed.mat'));
 	%%%%%%%%%%%%%%%%%%%%%%%%%%%%	
     copyfile('abaqus_v6.env', fullfile(abaqusDir, 'abaqus_v6.env')); 
     copyfile('heartLVmainG3F60S45P08.inp', fullfile(abaqusDir, 'heartLVmainG3F60S45P08.inp'));
@@ -83,7 +85,6 @@ if copyTemplateFile
     copyfile('parameterOptimization.m', fullfile(abaqusDir, 'parameterOptimization.m'));
     cd(workingDir);
 end
-
 
 
 

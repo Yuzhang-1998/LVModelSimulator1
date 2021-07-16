@@ -22,9 +22,8 @@ tic
 %    Section 3: Specifies some other misc. settings - these shouldn't have to be changed
 %    Section 4: Specify some reference values for the non-geometry inputs to the simulator
 %    Section 5: Load non-geometry inputs from external .txt file
-%    Section 6: Loads geometry co-ords from external .txt file
-%    Section 7: Runs the simulator
-%    Section 8: Saves the results
+%    Section 6: Runs the simulator
+%    Section 7: Saves the results
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -90,11 +89,12 @@ cpuCountMatlab = 5;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-% Set the directory path to the folder "LVModelSimulator"
-lvmsDirectory = '/home/pgrad1/2423599d/LVModelSimulator/';
-
 % Set the path to where this script "runForwardSimulation.m" is saved
-homeDirectory = [lvmsDirectory 'scriptsDavid/'];
+homeDirectory = [pwd() '/'];
+
+% Set the path to the directory one folder up from where this script is
+cd ..
+lvmsDirectory = [pwd() '/'];
 
 % Set path to where template files are saved (e.g. AbaqusInputData.dat)
 templateMeshDir = [homeDirectory 'templateFiles/']
@@ -187,8 +187,8 @@ Bfs = 2.58;
 pres = 8;
 
 % Set the fiber angle in the endo / epi sheet directions (radians)
-a_fibre_endo = -60.0*pi/180; %% negative in the endocardium
-a_fibre_epi = 90.0*pi/180; %% positive in the epicardium
+a_fibre_endo = -60.0; %% negative in the endocardium
+a_fibre_epi = 90.0; %% positive in the epicardium
 a_sheet = 45.0*pi/180; 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -203,55 +203,91 @@ a_sheet = 45.0*pi/180;
 
 % if non-geom inputs aren't fixed, we read them in here
 
+% if non-geom inputs aren't fixed, we read them in here
+inputParamNames = {'a', 'b', 'af', 'bf', 'as', 'bs', 'afs', 'bfs', 'pressure', 'alpha_endo', 'alpha_epi'};
+
 if ~FIXED_INPUT_VARIABLES
     % we assume data is in csv file
     sobolData = readtable(inputVariableDataFile);
-    inputParamNames = sobolData.Properties.VariableNames;
+    sobolData = sobolData(sobolDataStartIndex:sobolDataEndIndex,:);
+    sobolInputParamNames = sobolData.Properties.VariableNames;
+    
+    paramInputs = (zeros(sobolDataToRun, 11));
+    %paramInputs.Properties.VariableNames = inputParamNames;
 
-    % extract indices of input configurations we want to run
-    paramInputs = sobolData(sobolDataStartIndex:sobolDataEndIndex,:);
-
-    % create matrix to hold the 75 simulator outputs for each parameter configuration
-    numberParamConfigurations = size(paramInputs,1);
-    outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
+        if any(ismember(sobolInputParamNames, {'a'}))
+             paramInputs(:,1) = sobolData.a;
+        else
+            paramInputs(:,1) = A;
+        end
+        if any(ismember(sobolInputParamNames, {'b'}))
+             paramInputs(:,2) = sobolData.b;
+        else
+            paramInputs(:,2) = B;
+        end        
+        if any(ismember(sobolInputParamNames, {'af'}))
+             paramInputs(:,3) = sobolData.af;
+        else
+            paramInputs(:,3) = Af;
+        end
+        if any(ismember(sobolInputParamNames, {'bf'}))
+             paramInputs(:,4) = sobolData.bf;
+        else
+            paramInputs(:,4) = Bf;
+        end
+        if any(ismember(sobolInputParamNames, {'as'}))
+             paramInputs(:,5) = sobolData.as;
+        else
+            paramInputs(:,5) = As;
+        end
+        if any(ismember(sobolInputParamNames, {'bs'}))
+             paramInputs(:,6) = sobolData.bs;
+        else
+            paramInputs(:,6) = Bs;
+        end
+        if any(ismember(sobolInputParamNames, {'afs'}))
+             paramInputs(:,7) = sobolData.afs;
+        else
+            paramInputs(:,7) = Afs;
+        end
+        if any(ismember(sobolInputParamNames, {'bfs'}))
+             paramInputs(:,8) = sobolData.bfs;
+        else
+            paramInputs(:,8) = Bfs;
+        end
+        if any(ismember(sobolInputParamNames, {'pressure'}))
+             paramInputs(:,9) = sobolData.pressure;
+        else
+            paramInputs(:,9) = pres;
+        end
+        if any(ismember(sobolInputParamNames, {'alpha_endo'}))
+             paramInputs(:,10) = sobolData.alpha_endo(i);
+        else
+            paramInputs(:,10) =  a_fibre_endo;
+        end
+        if any(ismember(sobolInputParamNames, {'alpha_epi'}))
+            paramInputs(:,11) = sobolData.alpha_epi(i);
+        else
+            paramInputs(:,11) = a_fibre_epi;
+        end
+        
+        paramInputs = array2table(paramInputs);
+        paramInputs.Properties.VariableNames = inputParamNames;
+   
 else
+    numberParamConfigurations = 1;
     % if non-geom inputs are fixed, we put the fixed values into a dummy table here
-    inputParamNames = {'a', 'b', 'af', 'bf', 'as', 'bs', 'afs', 'bfs', 'pressure', 'alpha_endo', 'alpha_epi'};
     paramInputs = table(A,B, Af, Bf, As, Bs, Afs, Bfs, pres, a_fibre_endo, a_fibre_epi);
     paramInputs.Properties.VariableNames = inputParamNames;
-    
-    % create matrix to hold the 75 simulator outputs for each parameter configuration
-    numberParamConfigurations = size(paramInputs,1);
-    outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
-
 end
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% SECTION 6: READ in Geometry Input Coords
-%%
-%% If we are running simulations with a fixed
-%% LV Geometry, we read in that now. This
-%% will happen when we have "FIXED_LV_GEOM=true"
-%% 
-%% If we want to run different geometries
-%% in the simulations, we read them in individually at each iteration
-%% This is just to save memory, rather than have
-%% all geometry co-ordinates in memory at once
-%% when we only need one
-%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+numberParamConfigurations = size(paramInputs,1);
 
-% if we are running a fixed LV geometry, we load that now
-if FIXED_LV_GEOM
-    disp(['Loading fixed LV geometry, at two index: ' num2str(fixedLVGeomRowIndex)])
-    lvGeomCoords_i = transpose(reshape(readmatrix(inputGeometryDataFile, 'Range', [num2str(fixedLVGeomRowIndex) ':' num2str(fixedLVGeomRowIndex + 1)]), [3, 5792]));
-end
+outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% SECTION 7: RUN ABAQUS
+%% SECTION 6: RUN ABAQUS
 %%
 %% Run a simulation for each parameter configuration
 %% of interest
@@ -280,46 +316,18 @@ for i = 1 : numberParamConfigurations
 	 options] = configForwardDirectory(runDirectoryName, cpuCountAbaqus, lvmsDirectory, homeDirectory, i, fixedLVGeomRowIndex)	
 	 
 	%%% Here we extract non-geometry input variables
-    %%% from the paramInputs file, if we are not running
-    %%% simulations with fixed inputs (that is, if 
-    %%% FIXED_INPUT_VARIABLES is false)
-    if ~ FIXED_INPUT_VARIABLES
-        
-        if any(ismember(inputParamNames, {'a'}))
-             A = paramInputs.a(i);
-        end
-        if any(ismember(inputParamNames, {'b'}))
-             B = paramInputs.b(i);
-        end        
-        if any(ismember(inputParamNames, {'af'}))
-             Af = paramInputs.af(i);
-        end
-        if any(ismember(inputParamNames, {'bf'}))
-             Bf = paramInputs.bf(i);
-        end
-        if any(ismember(inputParamNames, {'as'}))
-             As = paramInputs.as(i);
-        end
-        if any(ismember(inputParamNames, {'bs'}))
-             Bs = paramInputs.bs(i);
-        end
-        if any(ismember(inputParamNames, {'afs'}))
-             Afs = paramInputs.afs(i);
-        end
-        if any(ismember(inputParamNames, {'bfs'}))
-             Bfs = paramInputs.bfs(i);
-        end
-        if any(ismember(inputParamNames, {'pressure'}))
-             pres = paramInputs.pressure(i);
-        end
-        if any(ismember(inputParamNames, {'alpha_endo'}))
-             a_fibre_endo = paramInputs.alpha_endo(i)*pi/180;
-        end
-        if any(ismember(inputParamNames, {'alpha_epi'}))
-             a_fibre_epi = paramInputs.alpha_epi(i)*pi/180;
-        end    	
-           
-    end
+    %%% from the paramInputs file
+    A = paramInputs{i,1};
+    B = paramInputs{i,2};
+    Af = paramInputs{i,3};
+    Bf = paramInputs{i,4};
+    As = paramInputs{i,5};
+    Bs = paramInputs{i,6};
+    Afs = paramInputs{i,7};
+    Bfs = paramInputs{i,8};
+    pres = paramInputs{i,9};
+    a_fibre_endo = paramInputs{i,10}*pi/180;
+    a_fibre_epi = paramInputs{i,11}*pi/180;
 	
 	% Display iteration number so we can see how far we are progressing
 	disp(['Simulation number: ' num2str(i)])
@@ -337,14 +345,18 @@ for i = 1 : numberParamConfigurations
     disp(['a_fibre_endo ' num2str(a_fibre_endo)])
     disp(['a_fibre_epi ' num2str(a_fibre_epi)])
     
-     % if not using a fixed LV geometry, load LV geometry vector at each step
-     if ~ FIXED_LV_GEOM
-          disp(['Loading LV geometry ' num2str(sobolDataStartIndex + i - 1)])
-          % reshape the vector so it is in (Nx3) format, where N=5792 usually
-          lvGeomCoords_i = transpose(reshape(readmatrix(inputGeometryDataFile, 'Range', [num2str(sobolDataStartIndex + i - 1) ':' num2str(sobolDataStartIndex + i)]), [3, 5792]));
-     end
+    
+    if ~ FIXED_LV_GEOM
+        geomReadIndex = sobolDataStartIndex + i - 1;
+    else 
+        geomReadIndex = fixedLVGeomRowIndex;     
+    end
      
-     
+    disp(['Loading LV geometry ' num2str(geomReadIndex)])
+    lvGeomCoords_i = transpose(reshape(readmatrix(inputGeometryDataFile, 'Range', [num2str(geomReadIndex) ':' num2str(geomReadIndex)]), [3, 5792]));
+    disp('lvGeomCoords_i(1:5,:)')
+    disp(lvGeomCoords_i(1:5,:))
+    
 	 % if postpress_only, we don't run the simulator, we instead just post_process simulation
 	 % results that have already been generated
      if ~postprocess_only  
@@ -360,7 +372,7 @@ for i = 1 : numberParamConfigurations
                 %% copy the original abaqusnInputData into abaqusInputPCAReconstructionOneLayler, no changes to the mesh
                 %% this function output is same as pcaReconstructionUsing5EigenVectors
                 
-                copyAbaqusMeshFileAsReconstruction(abaqusDir_pca, templateMeshDir, true, lvGeomCoords_i); %true means outputing the mesh file
+                copyAbaqusMeshFileAsReconstruction_COORDS_READ(abaqusDir_pca, templateMeshDir, true, lvGeomCoords_i); %true means outputing the mesh file
 
                 %% output a fine mesh whcih can be used for abaqus simulation 
                 %% input  : abaqusInputPCAReconstrucitonOneLayer, hard coded inside 
@@ -392,20 +404,18 @@ for i = 1 : numberParamConfigurations
     
     if runAbaqus 
 
-       try
+        try
           %% calling one forward simulation with provided 8 unknown parameters and pressure value 
         
 	       [LVVolumeAba, strainAbaTotal,strainComparison, SuccessB] = ...
-                 Sim_LVPassiveForwardSimulationMatPres(A,   B, ...
-                                                       Af,  Bf, ...
-                                                       As,  Bs, ...
-                                                       Afs, Bfs, ...
-                                                       pres, ...
-				                                       options, ...
-                                                       postprocess_only); % false meaning running abaqus forward simulaiton, 
-													                     % otherwise only post-processing
+                 Sim_LVPassiveForwardSimulationMatPres_LOCAL_OPTIONS(A, B, Af,  Bf, ...
+                                                                     As, Bs, Afs, Bfs, ...
+                                                                     pres, ...
+				                                                     options, ...
+                                                                     postprocess_only); % false meaning running abaqus forward simulaiton, 
+													                                    % otherwise only post-processing
                
-               [LAshorten, apical_twist]=long_axial_shortening_twist_calculation(strainComparison.dis, options);		
+               [LAshorten, apical_twist]=long_axial_shortening_twist_calculation_LOCAL_OPTIONS(strainComparison.dis, options);		
        
           %% Save Volume, strains and other outputs of interest
            ResLVVol = LVVolumeAba;
@@ -428,10 +438,9 @@ for i = 1 : numberParamConfigurations
 								 ResLVStrain_shear_c_r', ResLVStrain_shear_c_l',  ResLVStrain_shear_r_l'];
            disp(outputResults(i,:)')
 
-      catch
-          disp(['Problem with simulation ', num2str(i)])
-	      outputResults(i,:) = zeros(1,OUTPUTS_COUNT);   
-      end 
+        catch      
+          disp(['Problem with simulation ', num2str(i)]) 
+        end        
 
    end
 	
@@ -462,7 +471,7 @@ end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% SECTION 8: SAVE RESULTS
+%% SECTION 7: SAVE RESULTS
 %% Save input variables and 75 dimensional
 %% outputs together
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -503,8 +512,7 @@ simulatorResults.Properties.VariableNames = resultsColumnNames;
 % save input-output results to results directory		
 save(simulatorResultsFileName, 'simulatorResults')
 
-timer = toc;
-disp('time is')
-disp(toc)
+% exit script
+disp(['Script Execution Time: ' toc])
 cd(homeDirectory)
 exit
