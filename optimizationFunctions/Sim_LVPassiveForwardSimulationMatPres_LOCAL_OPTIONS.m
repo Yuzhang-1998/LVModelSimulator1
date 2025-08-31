@@ -32,10 +32,10 @@ if ~postprocess_only
                                                 materialParam_startLine, A, B, Af, Bf, As, Bs, Afs, Bfs, ...
                                                 pressure_loadingLine, pres);
                                                 
-    
+    disp('RunAbaqusJobFromMatlab_LOCAL_OPTIONS start')
     %%%call abaqus to run the simulation 
     [~,status] = RunAbaqusJobFromMatlab_LOCAL_OPTIONS(abaqusDir,abaqus_input_main_filename, options)
-    %disp('exiting now')
+    disp('RunAbaqusJobFromMatlab_LOCAL_OPTIONS end')
     %exit
 end
 

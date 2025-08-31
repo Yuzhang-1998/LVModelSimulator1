@@ -1,5 +1,5 @@
 function DislacementExtractByPython(abaqus_dir,abaqus_inputfile,pythonOriginalFilesDir,...
-           pythonfile, lineNoForODBName, lineNoForDisName, abaqus_dis_out_filename)
+           pythonfile, lineNoForODBName, lineNoForDisName, abaqus_dis_out_filename,aba_cmd)
 
 workingDir = pwd();
 %%%abaqus odb file name
@@ -31,8 +31,8 @@ fclose(fid_python);
 %%%now run the python file to get the displacement
 cd(abaqus_dir);
 if isunix
-command = sprintf('/maths/abaqus/Commands/abq6142 python abaqus_dis_up.py -odb, %s',abaqus_odb_name);
-dos(command);
+    command = sprintf('%s python abaqus_dis_up.py -odb, %s',aba_cmd, abaqus_odb_name);
+    dos(command);
 end
 
 if ispc

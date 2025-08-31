@@ -1,6 +1,7 @@
 function [status,result] = RunAbaqusJobFromMatlab(abaqus_dir,abaqus_inputfile, options)
 
 disp('abaqus running');
+aba_cmd = options.aba_cmd;
 
 workingDir = pwd();
 cd(abaqus_dir);
@@ -16,16 +17,20 @@ abaqus_inputfile = sprintf('%s.inp',abaqus_inputfile);
 % [status,result] = dos(command);
 
 if isunix
-    cd('/maths/abaqus/Commands');
-    %if ~exist('abq6121','file')
-    if  ~exist('abq6142','file')
+%      cd('/maths');
+    %cd('/maths/abaqus/Commands');
+    %if ~exist('abq6121','file') 
+    if  ~exist(aba_cmd,'file')
         cd(workingDir);
         errordlg('abaqus can not be located');
         quit force;
     else
 
        cd(abaqus_dir);
-       command = sprintf('/maths/abaqus/Commands/abq6142 job=%s user=myuanisohyper_inv cpus=%d interactive scratch=%s',abaqus_inputfile,options.cpunumber, abaqus_dir);
+       disp('Yuzhang-Ge')
+       aba_cmd
+       %command = sprintf('/maths/abaqus/Commands/abq6142 job=%s user=myuanisohyper_inv cpus=%d interactive scratch=%s',abaqus_inputfile,options.cpunumber, abaqus_dir);
+       command = sprintf('%s job=%s user=myuanisohyper_inv cpus=%d interactive scratch=%s',aba_cmd, abaqus_inputfile,options.cpunumber, abaqus_dir);
     % command = sprintf('/maths/Abaqus_Heart/Commands/abq6143 job=%s user=myuanisohyper_inv cpus=%d interactive scratch=%s',abaqus_inputfile,options.cpunumber, abaqus_dir);
     % command = sprintf('/maths/abaqus/Commands/abq6121 job=%s user=myuanisohyper_inv cpus=4 interactive',abaqus_inputfile);
        [status,result] = system(command,'-echo');
@@ -34,6 +39,7 @@ if isunix
 end
 
 if ispc
+    disp('Yuzhang-2')
     %%%now running the abaqus 
     %%%first we delete all old results
     delete('*.com');

@@ -1,0 +1,32 @@
+Analysis initiated from SIMULIA established products
+Abaqus JOB heartLVmainG3F60S45P08
+Abaqus 3DEXPERIENCE R2019x
+Abaqus License Manager checked out the following licenses:
+Abaqus/Standard checked out 5 tokens from Flexnet server localhost.
+<1019 out of 1024 licenses remain available>.
+Begin Compiling Abaqus/Standard User Subroutines
+10/06/2022 11:42:52
+Intel(R) Visual Fortran Intel(R) 64 Compiler for applications running on Intel(R) 64, Version 19.0.5.281 Build 20190815
+Copyright (C) 1985-2019 Intel Corporation.  All rights reserved.
+
+End Compiling Abaqus/Standard User Subroutines
+Begin Linking Abaqus/Standard User Subroutines
+   Creating library standardU.lib and object standardU.exp
+End Linking Abaqus/Standard User Subroutines
+10/06/2022 11:42:52
+Begin Analysis Input File Processor
+10/06/2022 11:42:52
+Run pre.exe
+10/06/2022 11:42:59
+End Analysis Input File Processor
+Begin Abaqus/Standard Analysis
+10/06/2022 11:42:59
+Run standard.exe
+10/06/2022 12:02:43
+End Abaqus/Standard Analysis
+Begin Convert MFS to SFS
+10/06/2022 12:02:45
+Run SMASimUtility.exe
+10/06/2022 12:02:45
+End Convert MFS to SFS
+Abaqus JOB heartLVmainG3F60S45P08 COMPLETED

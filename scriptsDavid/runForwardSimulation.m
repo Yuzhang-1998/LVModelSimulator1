@@ -1,4 +1,5 @@
 %% Initially prepared by Hao Gao
+clear all; close all; clc;
 %% Adjusted by David Dalton, July 2021
 %% Adjustments made to allow for parallel
 %% simulations to be run, and to allow for
@@ -41,7 +42,7 @@ tic
 % Set whether to fix the LV geometry for each simulation
 FIXED_LV_GEOM = false;
 % Set the row index of the fixed geometry you want to run inside "inputGeometryDataFile"
-fixedLVGeomRowIndex = 2;
+fixedLVGeomRowIndex = 1;
 
 % Set whether you want to run simulatiosn with manually fixed 
 % non-geometry inputs, (e.g. material parameters), or whether 
@@ -58,18 +59,18 @@ FIXED_INPUT_VARIABLES = false;
 
 % if FIXED_INPUT_VARIABLES=true, you first can set how many simulations
 % you want to run from "inputVariableDataFile":
-sobolDataToRun = 1;
+sobolDataToRun = 10;
 % then you can set what index you want to start counting at:
-sobolDataStartIndex = 2;
+sobolDataStartIndex = 1;
 
 % so for example, if you wanted to run 10 simulations, starting from row 50
 % in "inputVariableDataFile", you can set "sobolDataToRun=10" and
 % "sobolDataStartIndex=50"
 
 % Set how many CPUs to run each Abaqus Simulation with
-cpuCountAbaqus = 6; 
+cpuCountAbaqus = 2; 
 % Set how many CPUs to run in Matlab
-cpuCountMatlab = 3; 
+cpuCountMatlab = 10; 
 
 % Note on the above - if you are running a large batch of simulations,
 % it is quicker to put "cpuCountAbaqus" to be low, and "cpuCountMatlab" higher
@@ -101,7 +102,7 @@ templateMeshDir = [homeDirectory 'templateFiles/']
 
 % Location of file with non-geometry input variables
 % Note, this file will be ignored if "FIXED_INPUT_VARIABLES=true" above
-inputVariableDataFile = [homeDirectory 'inputData/testData.txt'];
+inputVariableDataFile = [homeDirectory 'inputData/sobolDataTable.txt'];
 
 % Location of file with geometry input coords
 inputGeometryDataFile = [homeDirectory 'inputData/lvGeomVectorData.txt'];
@@ -115,8 +116,8 @@ inputGeometryDataFile = [homeDirectory 'inputData/lvGeomVectorData.txt'];
 % if using a real geometry, paste that geometry's runDirectory into 
 % the "runDirectories" folder, then set the name below, for example
 % as how I have done with HV02 commented out below
-runDirectoryName = 'templateRunDirectory';
-%runDirectoryName = 'HV02'
+%runDirectoryName = 'templateRunDirectory';
+runDirectoryName = 'HV02'
 
 % Set the folder we want the simulator input-output results to be saved to
 saveResultsDirectory = [homeDirectory 'simulationResults/' runDirectoryName];
@@ -282,9 +283,10 @@ else
 end
 
 numberParamConfigurations = size(paramInputs,1);
-
+% OriLVVol=zeros(numberParamConfigurations, 1);
 outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
-
+Resdis = zeros(numberParamConfigurations,17376);
+% OriLVVol=zeros(numberParamConfigurations,1);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% SECTION 6: RUN ABAQUS
@@ -298,12 +300,14 @@ outputResults = zeros(numberParamConfigurations, OUTPUTS_COUNT);
 %%% UNCOMMENT THE BELOW TO RUN SIMULATIONS IN PARALLEL
 
 % Setup matlab parallel session
-%clust = parcluster;
-%clust.NumWorkers = cpuCountMatlab;
-%parpool(cpuCountMatlab);
+clust = parcluster;
+clust.NumWorkers = cpuCountMatlab;
+parpool(cpuCountMatlab);
 
-%parfor i = 1 : numberParamConfigurations
-for i = 1 : numberParamConfigurations  
+parfor i = 1 : numberParamConfigurations
+%              str_msg = sprintf('running from CPU %d', i);
+%              disp(str_msg)
+% 
     
     % Here we set up a temporary directory in /runDirectories for simulation workings to be written to
     % This directory is then deleted below before the next iteration begins
@@ -321,41 +325,50 @@ for i = 1 : numberParamConfigurations
     B = paramInputs{i,2};
     Af = paramInputs{i,3};
     Bf = paramInputs{i,4};
-    As = paramInputs{i,5};
-    Bs = paramInputs{i,6};
-    Afs = paramInputs{i,7};
-    Bfs = paramInputs{i,8};
-    pres = paramInputs{i,9};
-    a_fibre_endo = paramInputs{i,10}*pi/180;
-    a_fibre_epi = paramInputs{i,11}*pi/180;
+    As = 0.69;
+    Bs = 1.11;
+    Afs = 0.31;
+    Bfs = 2.58;
+    a_fibre_endo = -60.0; %% negative in the endocardium
+    a_fibre_epi = 90.0; %% positive in the epicardium
+    a_sheet = 45.0*pi/180; 
+%     As = paramInputs{i,5};
+%     Bs = paramInputs{i,6};
+%     Afs = paramInputs{i,7};
+%     Bfs = paramInputs{i,8};
+    %pres = paramInputs{i,9};
+    pres = 8;
+%     a_fibre_endo = paramInputs{i,10}*pi/180;
+%     a_fibre_epi = paramInputs{i,11}*pi/180;
 	
 	% Display iteration number so we can see how far we are progressing
-	disp(['Simulation number: ' num2str(i)])
+% 	disp(['Simulation number: ' num2str(i)])
+%     
+%     % Comment/Uncomment the below if needed
+%     disp(['A ' num2str(A)])
+%     disp(['B ' num2str(B)])
+%     disp(['Af ' num2str(Af)])
+%     disp(['Bf ' num2str(Bf)])
+%     disp(['As ' num2str(As)])
+%     disp(['Bs ' num2str(Bs)])
+%     disp(['Afs ' num2str(Afs)])
+%     disp(['Bfs ' num2str(Bfs)])
+%     disp(['pres ' num2str(pres)])
+%     disp(['a_fibre_endo ' num2str(a_fibre_endo)])
+%     disp(['a_fibre_epi ' num2str(a_fibre_epi)])
     
-    % Comment/Uncomment the below if needed
-    disp(['A ' num2str(A)])
-    disp(['B ' num2str(B)])
-    disp(['Af ' num2str(Af)])
-    disp(['Bf ' num2str(Bf)])
-    disp(['As ' num2str(As)])
-    disp(['Bs ' num2str(Bs)])
-    disp(['Afs ' num2str(Afs)])
-    disp(['Bfs ' num2str(Bfs)])
-    disp(['pres ' num2str(pres)])
-    disp(['a_fibre_endo ' num2str(a_fibre_endo)])
-    disp(['a_fibre_epi ' num2str(a_fibre_epi)])
     
-    
-    if ~ FIXED_LV_GEOM
+    if ~FIXED_LV_GEOM
         geomReadIndex = sobolDataStartIndex + i - 1;
     else 
         geomReadIndex = fixedLVGeomRowIndex;     
     end
      
-    disp(['Loading LV geometry ' num2str(geomReadIndex)])
+%     disp(['Loading LV geometry ' num2str(geomReadIndex)])
+%     lvGeomCoords_i = transpose(reshape(dlmread(inputGeometryDataFile, ',',1,0), [3, 5792]));
     lvGeomCoords_i = transpose(reshape(readmatrix(inputGeometryDataFile, 'Range', [num2str(geomReadIndex) ':' num2str(geomReadIndex)]), [3, 5792]));
-    disp('lvGeomCoords_i(1:5,:)')
-    disp(lvGeomCoords_i(1:5,:))
+%     disp(lvGeomCoords_i(1:5,:))
+%     disp(lvGeomCoords_i(1:5,:))
     
 	 % if postpress_only, we don't run the simulator, we instead just post_process simulation
 	 % results that have already been generated
@@ -370,7 +383,7 @@ for i = 1 : numberParamConfigurations
                 disp('preparing LV mesh begins .......');
 
                 %% copy the original abaqusnInputData into abaqusInputPCAReconstructionOneLayler, no changes to the mesh
-                %% this function output is same as pcaReconstructionUsing5EigenVectors
+                %% this function output is same as pcaReconstru bctionUsing5EigenVectors
                 
                 copyAbaqusMeshFileAsReconstruction_COORDS_READ(abaqusDir_pca, templateMeshDir, true, lvGeomCoords_i); %true means outputing the mesh file
 
@@ -403,11 +416,12 @@ for i = 1 : numberParamConfigurations
      end
     
     if runAbaqus 
+        disp('Abaqus in the process')
 
         try
           %% calling one forward simulation with provided 8 unknown parameters and pressure value 
         
-	       [LVVolumeAba, strainAbaTotal,strainComparison, SuccessB] = ...
+	       [LVVolumeAba,strainAbaTotal,strainComparison, SuccessB] = ...
                  Sim_LVPassiveForwardSimulationMatPres_LOCAL_OPTIONS(A, B, Af,  Bf, ...
                                                                      As, Bs, Afs, Bfs, ...
                                                                      pres, ...
@@ -419,6 +433,7 @@ for i = 1 : numberParamConfigurations
        
           %% Save Volume, strains and other outputs of interest
            ResLVVol = LVVolumeAba;
+           OriLVVol(i,1)=strainComparison.LVVolumeOri
 	       ResLVStrain = strainComparison.strainAbaTotalOnEachSlice(strain_index_1:strain_index_24);
 	       ResLVStrain_radial = strainComparison.strainDataAbaqusOnEachSlices_radial(strain_index_1:strain_index_24);
 	       ResLVStrain_longi = strainComparison.strainDataAbaqusOnEachSlices_longi(strain_index_1:strain_index_24);
@@ -431,9 +446,53 @@ for i = 1 : numberParamConfigurations
 	   	   
 	       ResLongaxis_shortening = LAshorten.long_axis_shortening;
 	       ResApex_twisting = apical_twist.apical_twist_angle;
+           
+           %% displacements are stored in strainComparison.dis
+            workingDir = pwd();
+            cd(abaqusDir_pca)
+            abaqus_mesh = load('abaqusInputDataFibreGeneration.mat');
+            nodeMat = abaqus_mesh.abaqusInputData.node;
+            elemMat = abaqus_mesh.abaqusInputData.elem;
+            cd(workingDir)
+
+
+
+            cd(abaqusDir_pca)
+            abaqus_mesh_geo = load('abaqusInputPCAReconstructionOneLayer.mat');
+            nodeMat_geo = abaqus_mesh_geo.abaqusInputPCAReconstructionOneLayler.node;
+            elemMat_geo = abaqus_mesh_geo.abaqusInputPCAReconstructionOneLayler.elem;
+            cd(workingDir)
+            
+            x_10layer = nodeMat(:,2);
+            y_10layer = nodeMat(:,3);
+            z_10layer = nodeMat(:,4);
+
+            geo_dis=zeros([size(nodeMat_geo,1), 3]);
+%             OriLVVol(i)=strainComparison.LVVolumeOri;
+
+
+             for v = 1:length(nodeMat_geo)
+                 
+                  dis_t = (x_10layer - nodeMat_geo(v,1)*10).^2 + (y_10layer - nodeMat_geo(v,2)*10).^2 + (z_10layer - nodeMat_geo(v,3)*10).^2;
+                  %% 
+                  dis_t = dis_t.^0.5;
+
+
+                k=find(dis_t == min(dis_t));
+                geo_dis(v,1:3)=strainComparison.dis(k, 1:3);
+             end
+             geo_dis=array2table(geo_dis);
+             geo_dis=stack(geo_dis,1:3);
+             geo_dis = geo_dis{:,2}';
+             Resdis(i,:) = geo_dis;
+             
+             str_msg = sprintf('report from CPU %d', i);
+             disp(str_msg)
+%              disp(Resdis(i,1))
+
 	       
 		   %% write Results to outputResults matrix for later access after the loop
-		   outputResults(i,:) = [ResLVVol,  ResLongaxis_shortening, ResApex_twisting, ...
+		   outputResults(i,:) = [ ResLVVol,  ResLongaxis_shortening, ResApex_twisting, ...
 					             ResLVStrain', ResLVStrain_radial',  ResLVStrain_longi', ...
 								 ResLVStrain_shear_c_r', ResLVStrain_shear_c_l',  ResLVStrain_shear_r_l'];
            disp(outputResults(i,:)')
@@ -463,12 +522,13 @@ for i = 1 : numberParamConfigurations
         rmdir(abaqusDir);
    catch
 	disp('error deleting folders')
-        %simulatorResults = array2table([paramInputs, outputResults]);
-        %save(simulatorResultsFileName, 'simulatorResults')
+%         simulatorResults = array2table([paramInputs, outputResults]);
+%         save(simulatorResultsFileName, 'simulatorResults')
    end		
 
 end 
-
+delete(gcp('nocreate'))
+% csvwrite('Resdis2.csv',Resdis);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% SECTION 7: SAVE RESULTS
@@ -482,7 +542,7 @@ end
 simulatorResults = array2table([paramInputs{:,:}, outputResults]);
 
 % create vector of names for the 75 outputs
-outputNames = ["Vol", "LA_Shortening", "Apex_Twist", "C1", "C2", "C3", "C4", ...
+outputNames = ["Vol", "LA_Shortening", "Apex_Twist", "C1", "C2", "C3", "C4",...
                "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", ...
 			   "C14", "C15", "C16", "C17", "C18", "C19", "C20", "C21", "C22", ...
 			   "C23", "C24", "R1", "R2", "R3", "R4", "R5", "R6", "R7", ...
@@ -498,7 +558,7 @@ outputNames = ["Vol", "LA_Shortening", "Apex_Twist", "C1", "C2", "C3", "C4", ...
                "c_l5", "c_l6", "c_l7", "c_l8", "c_l9", "c_l10", "c_l11", ...
                "c_l12", "c_l13", "c_l14", "c_l15", "c_l16", "c_l17", ...
                "c_l18", "c_l19", "c_l20", "c_l21", "c_l22", "c_l23", "c_l24", ...
-               "r_l1", "r_l2", "r_l3", "r_l4", "r_l5", "r_l6", "r_l7", ...
+               "r_l", "r_l2", "r_l3", "r_l4", "r_l5", "r_l6", "r_l7", ...
                "r_l8", "r_l9", "r_l10", "r_l11", "r_l12", "r_l13", "r_l14", ...
                "r_l15", "r_l16", "r_l17", "r_l18", "r_l19", "r_l20", "r_l21", ...
                "r_l22", "r_l23", "r_l24"];
@@ -516,4 +576,5 @@ save(simulatorResultsFileName, 'simulatorResults')
 finalTime = toc;
 disp(['Script Execution Time: ' num2str(finalTime)])
 cd(homeDirectory)
-exit
+%exit
+toc
